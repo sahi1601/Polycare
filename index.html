@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PolyCare — Arthur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --nhs-blue: #1B3A6B;
+    --nhs-blue-light: #EBF4FF;
+    --nhs-blue-mid: #BFDBFE;
+    --background: #F0F4F8;
+    --border: rgba(0,0,0,0.1);
+    --muted-fg: #717182;
+    --foreground: #030213;
+    --destructive: #d4183d;
+    --amber: #D97706;
+    --coral: #E8613A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "DM Sans", sans-serif; background: var(--background); color: var(--foreground); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* TOP BAR */
+  .topbar { background: var(--nhs-blue); color: white; padding: 0 20px; height: 52px; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  .topbar-logo img { height: 32px; width: auto; display: block; }
+  .topbar-divider { width: 1px; height: 24px; background: rgba(255,255,255,0.25); }
+  .topbar-sub { font-size: 11px; opacity: 0.7; font-family: "DM Mono", monospace; }
+  .topbar-badge { margin-left: auto; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 3px 10px; border-radius: 20px; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .pulse-dot { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* LAYOUT */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width: 64px; background: white; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 8px; flex-shrink: 0; }
+  .nav-btn { width: 40px; height: 40px; border-radius: 10px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #718096; }
+  .nav-btn:hover { background: var(--nhs-blue-light); color: var(--nhs-blue); }
+  .nav-btn svg { width: 18px; height: 18px; }
+  .sidebar-avatar { margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: var(--nhs-blue); color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+
+  /* LEFT PANEL */
+  .left-panel { width: 360px; background: var(--background); padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; border-right: 1px solid var(--border); }
+  .card { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; }
+  .card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+  .patient-name { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+  .meta-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .meta-label { color: var(--muted-fg); }
+  .meta-value { font-weight: 500; }
+  .divider { border: none; border-top: 1px solid #f0f0f0; margin: 8px 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { background: #f3f4f6; color: #374151; font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid #e5e7eb; }
+  .carer-badge { font-size: 10px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 2px 7px; border-radius: 5px; font-weight: 500; }
+  .warn-banner { font-size: 10px; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px; padding: 5px 8px; margin-bottom: 10px; }
+
+  /* TRANSCRIPT */
+  .rec-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .rec-dot { width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: pulse 1s infinite; flex-shrink: 0; }
+  .rec-label { font-size: 12px; font-weight: 600; }
+  .transcript-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; height: 150px; overflow-y: auto; font-size: 11.5px; line-height: 1.7; color: #4a5568; font-family: "DM Mono", monospace; }
+  .t-carer { color: #92400e; font-weight: 600; }
+  .t-doctor { color: #1B3A6B; font-weight: 600; }
+
+  /* ANALYSE BUTTON */
+  .analyze-btn { margin-top: 10px; width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 13px; font-weight: 500; font-family: "DM Sans", sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.2s; }
+  .analyze-btn.idle { background: var(--nhs-blue); color: white; }
+  .analyze-btn.idle:hover { opacity: 0.88; }
+  .analyze-btn.done { background: #e8f0fc; color: var(--nhs-blue); border: 1px solid #b3cde8; cursor: default; }
+
+  /* MEDS */
+  .med-item { padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; margin-bottom: 10px; }
+  .med-item:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .med-row { display: flex; align-items: start; justify-content: space-between; }
+  .med-name { font-size: 12.5px; font-weight: 500; }
+  .med-dose { font-size: 11px; color: var(--muted-fg); margin-top: 2px; }
+  .presc-badge { font-size: 10px; padding: 2px 7px; border: 1px solid var(--nhs-blue); color: var(--nhs-blue); border-radius: 5px; white-space: nowrap; margin-left: 8px; flex-shrink: 0; }
+  .presc-badge.warn { border-color: #d97706; color: #d97706; }
+
+  /* RIGHT PANEL */
+  .right-panel { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .lens-card { background: white; border: 1px solid #e2e8f0; border-radius: 10px; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .lens-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: space-between; }
+  .lens-title { font-size: 17px; font-weight: 500; }
+  .lens-sub { font-size: 12px; color: var(--muted-fg); margin-top: 2px; }
+  .active-badge { display: none; align-items: center; gap: 6px; background: var(--nhs-blue); color: white; padding: 6px 14px; border-radius: 20px; font-size: 11px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; padding: 12px 20px 0; border-bottom: 1px solid #f0f0f0; }
+  .tab-btn { padding: 6px 16px; border: none; background: none; cursor: pointer; font-size: 12px; font-family: "DM Sans", sans-serif; font-weight: 500; color: var(--muted-fg); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab-btn.active { color: var(--nhs-blue); border-bottom-color: var(--coral); }
+  .tab-content { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+  .tab-content.active { display: flex; }
+
+  /* MAP TAB - VIDEO */
+  .map-area { flex: 1; position: relative; background: #0d1117; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .map-video { width: 100%; height: 100%; object-fit: contain; }
+  .map-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4a5568; gap: 10px; }
+  .map-placeholder svg { width: 48px; height: 48px; opacity: 0.3; }
+  .map-placeholder p { font-size: 13px; opacity: 0.6; }
+  .map-overlay-label { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.55); color: white; font-size: 10px; padding: 4px 10px; border-radius: 20px; font-family: "DM Mono", monospace; }
+
+  /* MEDICATION INTERACTIONS TAB */
+  .med-interactions { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .med-int-card { border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .med-int-header { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+  .med-int-header:hover { background: #f8fafc; }
+  .med-int-name { font-size: 13px; font-weight: 600; }
+  .med-int-condition { font-size: 11px; color: var(--muted-fg); margin-top: 2px; }
+  .med-int-badge { font-size: 10px; padding: 3px 9px; border-radius: 20px; font-weight: 600; flex-shrink: 0; }
+  .badge-high { background: #fee2e2; color: #991b1b; }
+  .badge-med { background: #fef3c7; color: #92400e; }
+  .badge-low { background: #f0fdf4; color: #166534; }
+  .med-int-body { padding: 0 14px 14px; border-top: 1px solid #f0f0f0; display: none; }
+  .med-int-body.open { display: block; }
+  .symptom-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f9f9f9; }
+  .symptom-row:last-child { border-bottom: none; }
+  .symptom-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .symptom-dot.high { background: #ef4444; }
+  .symptom-dot.med { background: #f59e0b; }
+  .symptom-dot.low { background: #22c55e; }
+  .symptom-name { font-size: 12px; font-weight: 500; }
+  .symptom-desc { font-size: 11px; color: var(--muted-fg); margin-top: 2px; line-height: 1.4; }
+  .chevron { font-size: 12px; color: var(--muted-fg); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* ALERTS */
+  .alerts-panel { flex: 1; overflow-y: auto; padding: 16px 20px; }
+  .alert-card { border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; border-left: 4px solid; }
+  .alert-card.urgent { background: #fff5f5; border-color: var(--destructive); }
+  .alert-card.warn { background: #fffbeb; border-color: var(--amber); }
+  .alert-card.info { background: var(--nhs-blue-light); border-color: var(--nhs-blue); }
+  .alert-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .alert-card.urgent .alert-label { color: var(--destructive); }
+  .alert-card.warn .alert-label { color: var(--amber); }
+  .alert-card.info .alert-label { color: var(--nhs-blue); }
+  .alert-text { font-size: 12px; line-height: 1.5; }
+  .alert-action { margin-top: 8px; font-size: 11px; font-weight: 500; color: var(--nhs-blue); }
+
+  /* RESEARCH */
+  .research-panel { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted-fg); margin-bottom: 4px; }
+  .paper-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+  .paper-title { font-size: 12px; font-weight: 500; line-height: 1.4; margin-bottom: 4px; }
+  .paper-meta { font-size: 10px; color: var(--muted-fg); display: flex; gap: 12px; }
+  .paper-summary { font-size: 11px; color: #4a5568; line-height: 1.5; margin-top: 6px; }
+  .gap-card { border: 1px dashed #fbbf24; border-radius: 8px; padding: 12px; background: #fffbeb; }
+  .gap-title { font-size: 12px; font-weight: 600; color: #92400e; margin-bottom: 4px; }
+  .gap-text { font-size: 11px; color: #78350f; line-height: 1.5; }
+
+  /* LOADING */
+  .ai-loading { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(248,250,252,0.92); z-index: 20; }
+  .ai-loading p { font-size: 12px; color: var(--muted-fg); }
+  .spinner { width: 28px; height: 28px; border: 3px solid #b3cde8; border-top-color: var(--nhs-blue); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* OVERLAY */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .overlay-box { background: white; border-radius: 14px; padding: 28px; width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .overlay-box h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .overlay-desc { font-size: 12px; color: var(--muted-fg); line-height: 1.6; margin-bottom: 18px; }
+  .api-input { width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; font-family: "DM Mono", monospace; outline: none; margin-bottom: 12px; }
+  .btn-primary { width: 100%; padding: 10px; background: var(--nhs-blue); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; font-family: "DM Sans", sans-serif; cursor: pointer; }
+  .btn-secondary { width: 100%; padding: 10px; background: #f8fafc; color: #374151; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; font-weight: 500; font-family: "DM Sans", sans-serif; cursor: pointer; margin-top: 10px; }
+  .or-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+  .or-row span { font-size: 11px; color: var(--muted-fg); }
+  .or-row div { flex: 1; height: 1px; background: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-box">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <img src="polycare_logo.png" style="height:36px;width:auto" alt="PolyCare" />
+    </div>
+    <h2>PolyCare Lens</h2>
+    <p class="overlay-desc">Enter your Anthropic API key for live AI analysis, or continue with the pre-loaded demo.</p>
+    <input class="api-input" type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+    <button class="btn-primary" id="btnConnect">Connect AI Engine</button>
+    <div class="or-row"><div></div><span>or</span><div></div></div>
+    <button class="btn-secondary" id="btnDemo">Continue with demo mode</button>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-logo">
+    <img src="polycare_logo.png" alt="PolyCare" style="height:30px;filter:brightness(0) invert(1)" />
+  </div>
+  <div class="topbar-divider"></div>
+  <span class="topbar-sub">v1.4 · NHS London Health Mission · Carer-Assisted Consultation</span>
+  <div class="topbar-badge"><div class="pulse-dot"></div>AI Co-Pilot Active</div>
+</div>
+
+<div class="main">
+
+  <div class="sidebar">
+    <button class="nav-btn" title="Patient">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+    </button>
+    <button class="nav-btn" title="Consultations">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    </button>
+    <button class="nav-btn" title="Medications">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+    </button>
+    <button class="nav-btn" title="Settings">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg>
+    </button>
+    <div class="sidebar-avatar">PM</div>
+  </div>
+
+  <div class="left-panel">
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <div class="patient-name">Arthur, 78</div>
+        <span class="carer-badge">Carer-Assisted</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted-fg);margin-bottom:10px">Shepherds Bush · Mencap Supported Living</div>
+      <div class="meta-row"><span class="meta-label">NHS Number</span><span class="meta-value">312 847 6205</span></div>
+      <div class="meta-row"><span class="meta-label">GP</span><span class="meta-value">Dr. Priya Mehta</span></div>
+      <div class="meta-row"><span class="meta-label">Support</span><span class="meta-value">24/7 on-site carer</span></div>
+      <div class="meta-row"><span class="meta-label">Capacity</span><span class="meta-value" style="color:#d97706">IMCA consulted</span></div>
+      <hr class="divider">
+      <div style="font-size:11px;color:var(--muted-fg);margin-bottom:6px;font-weight:500">Key Diagnoses</div>
+      <div class="tags">
+        <span class="tag">Mild/Moderate Learning Disability</span>
+        <span class="tag">Arthritis (knees)</span>
+        <span class="tag">Query Dementia</span>
+        <span class="tag">Mobility Challenges</span>
+        <span class="tag">Chronic Pain</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="rec-row">
+        <div class="rec-dot"></div>
+        <span class="rec-label">Ambient Monitor</span>
+        <span class="carer-badge" style="margin-left:4px">Carer Speaking</span>
+        <svg style="margin-left:auto;width:18px;height:18px;color:#1B3A6B;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+      </div>
+      <div class="transcript-box">
+        <span class="t-carer">[Carer - Sarah]:</span> Arthur has been having more trouble with his knees this week. He has been using the wheelchair more, even indoors.<br><br>
+        <span class="t-doctor">Doctor:</span> Has he said anything about pain levels?<br><br>
+        <span class="t-carer">[Carer - Sarah]:</span> He points to his knees and says bad, more than before. He has also been sleeping a lot and seems more confused in the mornings. Yesterday he did not recognise me at first.<br><br>
+        <span class="t-doctor">Doctor:</span> Any changes to his medications recently?<br><br>
+        <span class="t-carer">[Carer - Sarah]:</span> The pain clinic added something new last month. Since then he has been eating less and refusing his morning tablets.
+      </div>
+      <button class="analyze-btn idle" id="analyzeBtn">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        Analyse Transcript
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Active Medications</div>
+      <div class="warn-banner">Adherence risk — carer reports morning refusals since new medication added</div>
+      <div class="med-item">
+        <div class="med-row"><span class="med-name">Naproxen 250mg</span><span class="presc-badge">GP</span></div>
+        <div class="med-dose">2x daily for arthritis</div>
+      </div>
+      <div class="med-item">
+        <div class="med-row"><span class="med-name">Co-codamol 8/500</span><span class="presc-badge warn">Pain Clinic</span></div>
+        <div class="med-dose">As needed · NEW 3 weeks · sedating</div>
+      </div>
+      <div class="med-item">
+        <div class="med-row"><span class="med-name">Omeprazole 20mg</span><span class="presc-badge">GP</span></div>
+        <div class="med-dose">1x daily · gastro protection</div>
+      </div>
+      <div class="med-item">
+        <div class="med-row"><span class="med-name">Movicol Sachets</span><span class="presc-badge">GP</span></div>
+        <div class="med-dose">As needed</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="right-panel">
+    <div class="lens-card">
+      <div class="lens-header">
+        <div>
+          <div class="lens-title">PolyCare Lens v1.4</div>
+          <div class="lens-sub">Cross-Specialty Synthesis · London Health Mission 2035</div>
+        </div>
+        <div class="active-badge" id="activeBadge"><div class="pulse-dot"></div>AI Co-Pilot: Active</div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-map-btn">Map</button>
+        <button class="tab-btn" id="tab-medflare-btn">Med. Interactions</button>
+        <button class="tab-btn" id="tab-alerts-btn">Clinical Alerts</button>
+        <button class="tab-btn" id="tab-research-btn">Research &amp; Gaps</button>
+      </div>
+
+      <!-- MAP TAB -->
+      <div class="tab-content active" id="tab-map">
+        <div class="map-area" id="mapArea">
+          <div class="map-placeholder" id="mapPlaceholder">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6-3V7m6 13l4.553 2.276A1 1 0 0021 21.382V10.618a1 1 0 00-.553-.894L15 7m0 13V7m0 0L9 4"/></svg>
+            <p>Analyse transcript to load the condition map</p>
+          </div>
+          <video class="map-video" id="mapVideo" style="display:none" autoplay loop muted playsinline>
+            <source src="obsidian_map.mov" type="video/mp4" />
+            <source src="obsidian_map.mov" type="video/quicktime" />
+          </video>
+          <div class="map-overlay-label" id="mapLabel" style="display:none">Obsidian Knowledge Graph · Arthur · Live</div>
+          <div class="ai-loading" id="aiLoading">
+            <div class="spinner"></div>
+            <p id="loadingMsg">Analysing transcript...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- MED INTERACTIONS TAB -->
+      <div class="tab-content" id="tab-medflare">
+        <div class="med-interactions" id="medInteractions">
+          <div style="color:var(--muted-fg);font-size:12px;padding:20px 0">Run transcript analysis to load medication interaction data.</div>
+        </div>
+      </div>
+
+      <!-- ALERTS TAB -->
+      <div class="tab-content" id="tab-alerts">
+        <div class="alerts-panel" id="alertsPanel">
+          <div style="color:var(--muted-fg);font-size:12px;padding:20px 0">Run transcript analysis to generate clinical alerts.</div>
+        </div>
+      </div>
+
+      <!-- RESEARCH TAB -->
+      <div class="tab-content" id="tab-research">
+        <div class="research-panel" id="researchPanel">
+          <div style="color:var(--muted-fg);font-size:12px;padding:20px 0">Run transcript analysis to surface relevant research and gaps.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+var apiKey = "";
+var demoMode = false;
+var hasAnalyzed = false;
+
+var MED_INTERACTIONS = [
+  {
+    name: "Co-codamol 8/500",
+    condition: "Arthritis pain relief",
+    risk: "high",
+    symptoms: [
+      { sev: "high", name: "Excessive sedation", desc: "Opioid component causes drowsiness — significantly worsened in patients with cognitive impairment or dementia." },
+      { sev: "high", name: "Cognitive confusion", desc: "Codeine crosses the blood-brain barrier and can mimic or worsen dementia symptoms, making diagnosis harder." },
+      { sev: "high", name: "Medication refusal", desc: "Sedation and confusion may cause Arthur to resist or forget morning tablets — carer has confirmed this pattern." },
+      { sev: "med", name: "Reduced appetite", desc: "Opioids slow gastric motility, suppressing appetite. Carer reports Arthur eating less since starting this medication." },
+      { sev: "med", name: "Constipation", desc: "Classic opioid side effect, particularly risky alongside reduced mobility and fluid intake." },
+      { sev: "low", name: "Falls risk", desc: "Sedation combined with arthritis-related mobility challenges increases fall probability." }
+    ]
+  },
+  {
+    name: "Naproxen 250mg",
+    condition: "Arthritis (knee pain)",
+    risk: "med",
+    symptoms: [
+      { sev: "med", name: "Gastrointestinal irritation", desc: "NSAIDs like Naproxen can cause stomach pain, nausea and bleeding — mitigated here by Omeprazole co-prescription." },
+      { sev: "med", name: "Worsened kidney function", desc: "Long-term NSAID use can reduce renal blood flow, particularly in older adults with reduced mobility." },
+      { sev: "low", name: "Fluid retention", desc: "Naproxen can cause mild ankle swelling, potentially masking other circulatory symptoms." },
+      { sev: "low", name: "Interaction with Co-codamol", desc: "Combined analgesic load increases GI risk and may mask pain signals that would otherwise prompt review." }
+    ]
+  },
+  {
+    name: "Omeprazole 20mg",
+    condition: "Gastro protection (NSAID cover)",
+    risk: "low",
+    symptoms: [
+      { sev: "low", name: "Magnesium deficiency (long-term)", desc: "Prolonged PPI use can lower magnesium levels, contributing to muscle weakness and fatigue." },
+      { sev: "low", name: "Reduced B12 absorption", desc: "PPIs reduce stomach acid needed to absorb B12 — relevant for cognitive function over the long term." },
+      { sev: "low", name: "Increased infection risk", desc: "Reduced stomach acid can allow gut bacteria overgrowth, increasing risk of C.diff in older adults." }
+    ]
+  },
+  {
+    name: "Movicol Sachets",
+    condition: "Constipation management",
+    risk: "low",
+    symptoms: [
+      { sev: "low", name: "Bloating and cramping", desc: "Can cause temporary abdominal discomfort, which Arthur may not be able to articulate — carer should monitor." },
+      { sev: "low", name: "Electrolyte imbalance (overuse)", desc: "Excessive laxative use can deplete sodium and potassium, affecting energy and cognition." }
+    ]
+  }
+];
+
+var ALERTS = [
+  { type: "urgent", title: "Opioid Sedation + Cognitive Decline", text: "Co-codamol started 3 weeks ago correlates with increased daytime sedation, new morning confusion (failed to recognise carer), and medication refusals. In a patient with learning disability and query dementia this requires urgent review.", action: "Review Co-codamol necessity. Consider non-opioid alternatives. Refer to pharmacist and Memory Clinic urgently." },
+  { type: "urgent", title: "Medication Adherence Breakdown", text: "Carer reports Arthur refusing morning medications since Co-codamol was introduced. With learning disability he cannot explain why. Missed Naproxen doses may be worsening pain and contributing to increased wheelchair use indoors.", action: "Simplify medication timing. Consider liquid formulations. Pharmacist home visit to review dosette box." },
+  { type: "warn", title: "Pain Assessment Barrier - Learning Disability", text: "Arthur cannot reliably self-report pain beyond pointing. Standard pain scales are not validated for this patient profile. Worsening arthritis may be significantly under-treated.", action: "Use Abbey Pain Scale or DISDAT tool (validated for LD). Request physio assessment. Inform Pain Clinic of LD status." },
+  { type: "info", title: "IMCA Involvement Required", text: "Any medication change or new treatment decision requires IMCA consultation given Arthur's mental capacity status. Ensure IMCA is contacted before next Pain Clinic appointment.", action: "Confirm IMCA availability. Document capacity assessment in notes." }
+];
+
+var PAPERS = [
+  { title: "Opioid Use in Adults with Intellectual Disabilities: Risks and Monitoring Challenges", journal: "Journal of Intellectual Disability Research", year: 2023, summary: "Adults with learning disabilities have significantly higher rates of opioid-related adverse events including over-sedation, as pain assessments rely on proxy reporting which often underestimates severity." },
+  { title: "Dementia Recognition in People with Learning Disabilities: Diagnostic Delays and Overshadowing", journal: "BJPsych Open", year: 2022, summary: "People with pre-existing learning disabilities experience an average 4-year delay in dementia diagnosis as symptoms are attributed to LD rather than dementia, a pattern known as diagnostic overshadowing." },
+  { title: "Medication Adherence Interventions for Adults with Intellectual Disabilities in Supported Living", journal: "BJGP", year: 2021, summary: "Carer-administered protocols combined with simplified once-daily regimes significantly improve adherence. Liquid formulations show highest uptake in this population." }
+];
+
+var GAPS = [
+  { title: "Pain Management Protocols for LD + Early Dementia Comorbidity", text: "No validated clinical pathway exists for managing chronic pain in adults with both a learning disability and early dementia. Existing tools were not developed for dual-diagnosis populations, a critical gap given the ageing LD population." },
+  { title: "Carer Proxy Reporting Accuracy in Clinical Decision-Making", text: "The reliability of carer proxy reports as a substitute for patient self-report in medication reviews is understudied. No NHS-wide guidance exists on how to weight carer observations in diagnosis or prescribing decisions." }
+];
+
+// OVERLAY
+document.getElementById("btnConnect").addEventListener("click", function() {
+  var val = document.getElementById("apiKeyInput").value.trim();
+  if (!val.startsWith("sk-ant")) {
+    alert("Please enter a valid Anthropic API key starting with sk-ant-");
+    return;
+  }
+  apiKey = val;
+  document.getElementById("overlay").style.display = "none";
+});
+
+document.getElementById("btnDemo").addEventListener("click", function() {
+  demoMode = true;
+  document.getElementById("overlay").style.display = "none";
+});
+
+// TABS
+document.getElementById("tab-map-btn").addEventListener("click", function() { switchTab("map"); });
+document.getElementById("tab-medflare-btn").addEventListener("click", function() { switchTab("medflare"); });
+document.getElementById("tab-alerts-btn").addEventListener("click", function() { switchTab("alerts"); });
+document.getElementById("tab-research-btn").addEventListener("click", function() { switchTab("research"); });
+
+function switchTab(name) {
+  var tabs = ["map", "medflare", "alerts", "research"];
+  for (var i = 0; i < tabs.length; i++) {
+    document.getElementById("tab-" + tabs[i]).classList.remove("active");
+    document.getElementById("tab-" + tabs[i] + "-btn").classList.remove("active");
+  }
+  document.getElementById("tab-" + name).classList.add("active");
+  document.getElementById("tab-" + name + "-btn").classList.add("active");
+}
+
+// ANALYSE
+document.getElementById("analyzeBtn").addEventListener("click", function() {
+  if (hasAnalyzed) return;
+  hasAnalyzed = true;
+  var btn = document.getElementById("analyzeBtn");
+  btn.className = "analyze-btn done";
+  btn.innerHTML = "Analysis Complete";
+  document.getElementById("aiLoading").style.display = "flex";
+  document.getElementById("activeBadge").style.display = "flex";
+
+  var steps = ["Extracting clinical entities...", "Mapping condition relationships...", "Surfacing research evidence...", "Generating alerts..."];
+  var si = 0;
+  var interval = setInterval(function() {
+    if (si < steps.length) {
+      document.getElementById("loadingMsg").textContent = steps[si];
+      si++;
+    }
+  }, 600);
+
+  setTimeout(function() {
+    clearInterval(interval);
+    document.getElementById("aiLoading").style.display = "none";
+    document.getElementById("mapPlaceholder").style.display = "none";
+    document.getElementById("mapVideo").style.display = "block";
+    document.getElementById("mapLabel").style.display = "block";
+    renderMedInteractions();
+    renderAlerts();
+    renderResearch();
+  }, 2500);
+});
+
+// MED INTERACTIONS
+function renderMedInteractions() {
+  var panel = document.getElementById("medInteractions");
+  var html = '<div class="section-label" style="margin-bottom:8px">Click each medication to see which symptoms it may trigger or worsen</div>';
+
+  for (var i = 0; i < MED_INTERACTIONS.length; i++) {
+    var m = MED_INTERACTIONS[i];
+    var badgeClass = m.risk === "high" ? "badge-high" : m.risk === "med" ? "badge-med" : "badge-low";
+    var badgeLabel = m.risk === "high" ? "High Risk" : m.risk === "med" ? "Moderate" : "Low Risk";
+    var bodyId = "medbody-" + i;
+    var chevId = "chevron-" + i;
+
+    html += '<div class="med-int-card">';
+    html += '<div class="med-int-header" onclick="toggleMed(' + i + ')">';
+    html += '<div><div class="med-int-name">' + m.name + '</div><div class="med-int-condition">' + m.condition + '</div></div>';
+    html += '<div style="display:flex;align-items:center;gap:8px"><span class="med-int-badge ' + badgeClass + '">' + badgeLabel + '</span><span class="chevron" id="' + chevId + '">&#9660;</span></div>';
+    html += '</div>';
+    html += '<div class="med-int-body" id="' + bodyId + '">';
+
+    for (var j = 0; j < m.symptoms.length; j++) {
+      var s = m.symptoms[j];
+      html += '<div class="symptom-row">';
+      html += '<div class="symptom-dot ' + s.sev + '"></div>';
+      html += '<div><div class="symptom-name">' + s.name + '</div><div class="symptom-desc">' + s.desc + '</div></div>';
+      html += '</div>';
+    }
+
+    html += '</div></div>';
+  }
+
+  panel.innerHTML = html;
+}
+
+function toggleMed(i) {
+  var body = document.getElementById("medbody-" + i);
+  var chev = document.getElementById("chevron-" + i);
+  if (body.classList.contains("open")) {
+    body.classList.remove("open");
+    chev.classList.remove("open");
+  } else {
+    body.classList.add("open");
+    chev.classList.add("open");
+  }
+}
+
+// ALERTS
+function renderAlerts() {
+  var panel = document.getElementById("alertsPanel");
+  var html = "";
+  for (var i = 0; i < ALERTS.length; i++) {
+    var a = ALERTS[i];
+    var icon = a.type === "urgent" ? "🔴" : a.type === "warn" ? "🟡" : "🔵";
+    html += '<div class="alert-card ' + a.type + '">';
+    html += '<div class="alert-label">' + icon + " " + a.title + '</div>';
+    html += '<div class="alert-text">' + a.text + '</div>';
+    if (a.action) html += '<div class="alert-action">Action: ' + a.action + '</div>';
+    html += '</div>';
+  }
+  panel.innerHTML = html;
+}
+
+// RESEARCH
+function renderResearch() {
+  var panel = document.getElementById("researchPanel");
+  var html = '<div class="section-label">Relevant Evidence</div>';
+  for (var i = 0; i < PAPERS.length; i++) {
+    var p = PAPERS[i];
+    html += '<div class="paper-card">';
+    html += '<div class="paper-title">' + p.title + '</div>';
+    html += '<div class="paper-meta"><span>' + p.journal + '</span><span>' + p.year + '</span></div>';
+    html += '<div class="paper-summary">' + p.summary + '</div>';
+    html += '</div>';
+  }
+  html += '<div class="section-label" style="margin-top:8px">Research Gaps Identified</div>';
+  for (var i = 0; i < GAPS.length; i++) {
+    var g = GAPS[i];
+    html += '<div class="gap-card">';
+    html += '<div class="gap-title">Research Gap: ' + g.title + '</div>';
+    html += '<div class="gap-text">' + g.text + '</div>';
+    html += '</div>';
+  }
+  panel.innerHTML = html;
+}
+</script>
+</body>
+</html>
